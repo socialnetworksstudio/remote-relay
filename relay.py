@@ -1,20 +1,22 @@
 import os, asyncio, websockets
 
 PORT = int(os.getenv("PORT", "10000"))
-TOKEN = os.getenv("RELAY_TOKEN", "change_me")  # задасте в Render
+TOKEN = os.getenv("RELAY_TOKEN", "dsfSDFBbr456dFGsdfsfdgdhdfg-2345sdfvSDFVS")
 
 clients = {"agent": None, "controller": None}
 
 async def handler(ws):
-    # перше повідомлення повинно бути: "<role> <token>"
+    # перше повідомлення має вигляд "<role> <token>"
     first = await ws.recv()
     try:
-        role, token = first.strip().split(" ", 2)[:2]
+        role, token = first.strip().split(" ", 1)
     except Exception:
-        await ws.close(); return
+        await ws.close()
+        return
 
     if token != TOKEN or role not in clients:
-        await ws.close(); return
+        await ws.close()
+        return
 
     clients[role] = ws
     print(f"{role} connected")
