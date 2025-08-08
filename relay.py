@@ -1,13 +1,21 @@
-import asyncio
-import websockets
+import os, asyncio, websockets
+
+PORT = int(os.getenv("PORT", "10000"))
+TOKEN = os.getenv("RELAY_TOKEN", "change_me")  # задасте в Render
 
 clients = {"agent": None, "controller": None}
 
 async def handler(ws):
-    role = await ws.recv()
-    if role not in clients:
-        await ws.close()
-        return
+    # перше повідомлення повинно бути: "<role> <token>"
+    first = await ws.recv()
+    try:
+        role, token = first.strip().split(" ", 2)[:2]
+    except Exception:
+        await ws.close(); return
+
+    if token != TOKEN or role not in clients:
+        await ws.close(); return
+
     clients[role] = ws
     print(f"{role} connected")
 
@@ -18,12 +26,13 @@ async def handler(ws):
             elif ws == clients["agent"] and clients["controller"]:
                 await clients["controller"].send(msg)
     finally:
-        clients[role] = None
+        if clients.get(role) is ws:
+            clients[role] = None
         print(f"{role} disconnected")
 
 async def main():
-    async with websockets.serve(handler, "0.0.0.0", 10000):
-        print("Relay running on ws://0.0.0.0:10000")
+    async with websockets.serve(handler, "0.0.0.0", PORT):
+        print(f"Relay on ws://0.0.0.0:{PORT}")
         await asyncio.Future()
 
 if __name__ == "__main__":
